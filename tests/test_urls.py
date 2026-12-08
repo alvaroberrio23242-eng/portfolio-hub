@@ -34,7 +34,7 @@ DOMINIO_NXDOMAIN = "alvaroberrio.dev"
 
 # Canonical oficial (decision N-3). Sin barra final: `site.origin` se compara
 # con `rstrip("/")` en content.py y las plantillas aportan la barra final.
-CANONICO_APROBADO = "https://portfolio-hub-app.onrender.com"
+CANONICO_APROBADO = "https://portfolio-hub-90zb.onrender.com"
 
 TARGETS = [INDEX, BASE, CAFE_BASE]
 
