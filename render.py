@@ -26,7 +26,7 @@ TIERS = {
     "Technical Proof": "tier-3",
 }
 
-STATIC_ONLY_NOTE = "Disponible solo en la version web (portfolio-hub-app.onrender.com)."
+STATIC_ONLY_NOTE = "Disponible solo en la version web (portfolio-hub-90zb.onrender.com)."
 
 
 def _make_helpers(surface, asset_url, origin):

@@ -25,7 +25,7 @@ SECTIONS = (
     "footer",
 )
 
-APPROVED_ORIGIN = "https://portfolio-hub-app.onrender.com"
+APPROVED_ORIGIN = "https://portfolio-hub-90zb.onrender.com"
 
 # `contact.linkedin` debe apuntar al perfil, nunca a la portada: un boton que
 # lleva a linkedin.com no identifica a nadie y ademas engines lo pueden leer como
