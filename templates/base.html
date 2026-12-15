@@ -667,6 +667,7 @@
 .wa-user{align-self:flex-end;background:#DCF8C6;color:#111}
 .wa-bot{align-self:flex-start;background:#fff;color:#111}
 .wa-loading{align-self:flex-start;background:#fff;color:#888;font-style:italic}
+.wa-error{color:#c00;border-left:3px solid #c00}
 #wa-form{display:flex;padding:8px;background:#f0f0f0;gap:8px}
 #wa-input{flex:1;padding:8px 12px;border:1px solid #ccc;border-radius:20px;font-size:14px;outline:none}
 #wa-send{background:#25D366;border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;color:#fff;font-size:16px}
@@ -694,11 +695,17 @@
     var bot=add('wa-bot','');
     var loading=add('wa-loading','Pensando...');
     try{
+      var quitar=function(){if(loading){loading.remove();loading=null;}};
       var r=await fetch('https://berrio-ai-platform.onrender.com/api/agent/stream',{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({pregunta:q})
       });
-      if(!r.ok){loading.textContent='Error '+r.status;return;}
+      if(!r.ok){
+        quitar();
+        bot.classList.add('wa-error');
+        bot.textContent=r.status===429?'Demasiadas consultas. Espera un momento.':r.status===400?'La pregunta no es válida (1-300 caracteres).':'El asistente no está disponible ('+r.status+'). Intenta de nuevo.';
+        return;
+      }
       var reader=r.body.getReader(),dec=new TextDecoder(),buf='';
       while(true){
         var {done,value}=await reader.read();
@@ -710,13 +717,16 @@
           if(line.startsWith('data: ')){
             try{
               var ev=JSON.parse(line.slice(6));
-              if(ev.type==='token'&&ev.content){bot.textContent+=ev.content;msgs.scrollTop=msgs.scrollHeight;}
+              if(ev.type==='token'&&ev.content){quitar();bot.textContent+=ev.content;msgs.scrollTop=msgs.scrollHeight;}
+              else if(ev.type==='error'){quitar();bot.classList.add('wa-error');bot.textContent='Error: '+(ev.content||'intenta de nuevo');}
+              else if(ev.type==='done'&&ev.content){quitar();bot.textContent+=ev.content;}
             }catch(_){}
           }
         }
       }
-    }catch(err){loading.textContent='El asistente está despertando. Intenta de nuevo.';}
-    finally{if(loading)loading.remove();}
+      if(!bot.textContent){quitar();bot.textContent='Sin respuesta. Intenta de nuevo.';}
+    }catch(err){quitar();bot.classList.add('wa-error');bot.textContent='El asistente está despertando. Intenta de nuevo.';}
+    finally{quitar();}
   };
 })();
 </script>
