@@ -653,6 +653,74 @@
     <a class="foot-link" href="{{ footer.private_access.href }}" title="{{ footer.private_access.label }}" aria-label="{{ footer.private_access.label }}">{{ footer.private_access.icon }}</a>
     {% endif %}
   </span>
+
+{% if surface == 'web' %}
+<style>
+#wa-fab{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:50%;background:#25D366;border:none;cursor:pointer;z-index:9999;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#wa-fab svg{width:28px;height:28px;fill:#fff}
+#wa-panel{position:fixed;bottom:90px;right:24px;width:340px;max-width:calc(100vw - 48px);height:480px;max-height:calc(100vh - 120px);background:#ECE5DD;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:9998;display:none;flex-direction:column;overflow:hidden}
+#wa-panel.open{display:flex}
+#wa-head{background:#075E54;color:#fff;padding:12px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+#wa-head button{background:none;border:none;color:#fff;font-size:20px;cursor:pointer}
+#wa-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.wa-msg{max-width:80%;padding:8px 12px;border-radius:8px;font-size:14px;line-height:1.4;word-wrap:break-word}
+.wa-user{align-self:flex-end;background:#DCF8C6;color:#111}
+.wa-bot{align-self:flex-start;background:#fff;color:#111}
+.wa-loading{align-self:flex-start;background:#fff;color:#888;font-style:italic}
+#wa-form{display:flex;padding:8px;background:#f0f0f0;gap:8px}
+#wa-input{flex:1;padding:8px 12px;border:1px solid #ccc;border-radius:20px;font-size:14px;outline:none}
+#wa-send{background:#25D366;border:none;border-radius:50%;width:36px;height:36px;cursor:pointer;color:#fff;font-size:16px}
+</style>
+<button id="wa-fab" aria-label="Abrir chat">
+<svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 2 6.5 2 12c0 1.8.5 3.5 1.4 5L2 22l5.1-1.4c1.5.8 3.1 1.4 4.9 1.4 5.5 0 10-4.5 10-10S17.5 2 12 2zm0 18c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3C4.4 15.1 4 13.6 4 12c0-4.4 3.6-8 8-8s8 3.6 8 8-3.6 8-8 8z"/></svg>
+</button>
+<div id="wa-panel">
+<div id="wa-head"><span>Asistente Berrío</span><button id="wa-close" aria-label="Cerrar">×</button></div>
+<div id="wa-msgs"></div>
+<form id="wa-form"><input id="wa-input" type="text" placeholder="Escribe tu pregunta..." maxlength="300" autocomplete="off"><button id="wa-send" type="submit">➤</button></form>
+</div>
+<script>
+(function(){
+  var fab=document.getElementById('wa-fab'),panel=document.getElementById('wa-panel'),close=document.getElementById('wa-close'),form=document.getElementById('wa-form'),input=document.getElementById('wa-input'),msgs=document.getElementById('wa-msgs');
+  if(!fab||!panel)return;
+  fab.onclick=function(){panel.classList.toggle('open');if(panel.classList.contains('open'))input.focus();};
+  close.onclick=function(){panel.classList.remove('open');};
+  function add(cls,text){var d=document.createElement('div');d.className='wa-msg '+cls;d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
+  form.onsubmit=async function(e){
+    e.preventDefault();
+    var q=input.value.trim();if(!q)return;
+    input.value='';
+    add('wa-user',q);
+    var bot=add('wa-bot','');
+    var loading=add('wa-loading','Pensando...');
+    try{
+      var r=await fetch('https://berrio-ai-platform.onrender.com/api/agent/stream',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({pregunta:q})
+      });
+      if(!r.ok){loading.textContent='Error '+r.status;return;}
+      var reader=r.body.getReader(),dec=new TextDecoder(),buf='';
+      while(true){
+        var {done,value}=await reader.read();
+        if(done)break;
+        buf+=dec.decode(value,{stream:true});
+        var lines=buf.split('\n');
+        buf=lines.pop();
+        for(var line of lines){
+          if(line.startsWith('data: ')){
+            try{
+              var ev=JSON.parse(line.slice(6));
+              if(ev.type==='token'&&ev.content){bot.textContent+=ev.content;msgs.scrollTop=msgs.scrollHeight;}
+            }catch(_){}
+          }
+        }
+      }
+    }catch(err){loading.textContent='El asistente está despertando. Intenta de nuevo.';}
+    finally{if(loading)loading.remove();}
+  };
+})();
+</script>
+{% endif %}
 </footer>
 
 <script>
