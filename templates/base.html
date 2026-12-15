@@ -678,6 +678,7 @@
 <div id="wa-panel">
 <div id="wa-head"><span>Asistente Berrío</span><button id="wa-close" aria-label="Cerrar">×</button></div>
 <div id="wa-msgs"></div>
+<div style="font-size:11px;color:#888;padding:6px 12px 0">Las preguntas se guardan de forma anónima para mejorar el portafolio.</div>
 <form id="wa-form"><input id="wa-input" type="text" placeholder="Escribe tu pregunta..." maxlength="300" autocomplete="off"><button id="wa-send" type="submit">➤</button></form>
 </div>
 <script>
@@ -728,6 +729,26 @@
     }catch(err){quitar();bot.classList.add('wa-error');bot.textContent='Despertando el asistente, puede tardar hasta 1 minuto. Intenta de nuevo.';}
     finally{quitar();}
   };
+  // Dwell time por seccion
+  (function(){
+    var secs=["proyectos","capacidades","contacto"];
+    var starts={}, enviados={};
+    var obs=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        var id=en.target.id;
+        if(en.isIntersecting && en.intersectionRatio>=0.5){ starts[id]=Date.now(); }
+        else if(starts[id]){
+          var segs=(Date.now()-starts[id])/1000;
+          if(segs>=1.5 && !enviados[id]){
+            enviados[id]=1;
+            try{ navigator.sendBeacon("https://berrio-ai-platform.onrender.com/api/track", JSON.stringify({seccion:id, segundos:Math.round(segs)})); }catch(e){}
+          }
+          starts[id]=0;
+        }
+      });
+    }, {threshold:[0,0.5]});
+    secs.forEach(function(id){ var el=document.getElementById(id); if(el) obs.observe(el); });
+  })();
 })();
 </script>
 {% endif %}
